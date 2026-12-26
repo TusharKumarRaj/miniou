@@ -4,6 +4,8 @@ import { z } from "zod";
 
 import type { PendingCalendarDraft } from "@repo/database/models/chat-session";
 
+import { APP_TIME_ZONE, APP_UTC_OFFSET, currentTimeForPrompt } from "../shared/timezone";
+
 const EMAIL_INTENT_RE =
     /\b(send|email|e-mail|write to|mail to|compose|draft an? email|notify|invite|remind)\b/i;
 
@@ -13,9 +15,12 @@ const CALENDAR_INTENT_RE =
 const CALENDAR_CREATE_RE =
     /\b(schedule|book|create|add|set\s*up|arrange|plan|organi[sz]e|put|block)\b/i;
 
+/** "my schedule" is a noun, not a request to schedule something. */
+const SCHEDULE_NOUN_RE = /\b(my|our|the|your|\w+['’]s)\s+schedule\b/gi;
+
 /** Questions and changes to existing events belong to the chat agent, not a new-event draft. */
 const CALENDAR_NOT_CREATE_RE =
-    /^\s*(what|when|where|which|who|how|why|do i|did i|am i|is|are|show|list|check|find|tell|any)\b|\b(cancel|delete|remove|reschedule|postpone|move|update|change)\b/i;
+    /^\s*((?:what|when|where|which|who|how)s?|why|do i|did i|am i|is|are|show|list|check|find|tell|any)\b|\b(cancel|delete|remove|reschedule|postpone|move|update|change)\b/i;
 
 const FALSE_CREATED_REPLY_RE =
     /\b(event has been created|meeting has been scheduled|I've scheduled|I scheduled|successfully scheduled|been added to your calendar|created the event|booked the meeting)\b/i;
@@ -24,9 +29,9 @@ const calendarDraftSchema = z.object({
     title: z.string().describe("Event title"),
     description: z.string().describe("Event description or agenda"),
     location: z.string().describe("Location or video link, empty string if none"),
-    start: z.string().describe("Start time as ISO 8601 datetime in UTC"),
-    end: z.string().describe("End time as ISO 8601 datetime in UTC"),
-    timeZone: z.string().describe("IANA timezone, e.g. UTC or America/New_York"),
+    start: z.string().describe("Start time, ISO 8601 with UTC offset"),
+    end: z.string().describe("End time, ISO 8601 with UTC offset"),
+    timeZone: z.string().describe("IANA timezone, e.g. Asia/Kolkata or America/New_York"),
     attendeeEmails: z
         .array(z.string())
         .describe("Attendee email addresses mentioned in the conversation"),
@@ -37,14 +42,12 @@ export function shouldAutoDraftCalendar(trimmedMessage: string): boolean {
     if (!trimmedMessage.trim()) return false;
     if (EMAIL_INTENT_RE.test(trimmedMessage)) return false;
     if (CALENDAR_NOT_CREATE_RE.test(trimmedMessage)) return false;
-    return CALENDAR_CREATE_RE.test(trimmedMessage) && CALENDAR_INTENT_RE.test(trimmedMessage);
+    return CALENDAR_CREATE_RE.test(trimmedMessage.replace(SCHEDULE_NOUN_RE, "")) && CALENDAR_INTENT_RE.test(trimmedMessage);
 }
 
 export async function generateCalendarDraftFromChat(
     messages: ModelMessage[],
 ): Promise<PendingCalendarDraft> {
-    const now = new Date().toISOString();
-
     const { object } = await generateObject({
         model: openai("gpt-4.1"),
         schema: calendarDraftSchema,
@@ -55,10 +58,11 @@ Rules:
 - Use exact dates and times the user mentioned. If they said "next Sunday at 2pm", use that — do not substitute "tomorrow".
 - When details conflict, prefer the most recent user message.
 - Default duration to 30 minutes when not specified.
-- Return start/end as ISO 8601 UTC strings.
-- Use UTC as timeZone unless the user specified a timezone.
+- Times are IST unless the user names another timezone.
+- Return start/end as ISO 8601 with the UTC offset, e.g. 2026-12-28T14:00:00${APP_UTC_OFFSET}.
+- Use ${APP_TIME_ZONE} as timeZone unless the user specified a timezone.
 - attendeeEmails should only include addresses from the conversation.
-- Today (UTC): ${now}`,
+- Now: ${currentTimeForPrompt()}`,
         messages,
     });
 
@@ -76,7 +80,7 @@ Rules:
         location: object.location.trim(),
         start,
         end,
-        timeZone: object.timeZone.trim() || "UTC",
+        timeZone: object.timeZone.trim() || APP_TIME_ZONE,
         attendeeEmails: object.attendeeEmails.map((email) => email.trim()).filter(Boolean),
     };
 }
@@ -94,26 +98,22 @@ export function sanitizeCalendarAssistantReply(reply: string, hasPendingDraft: b
 export const CALENDAR_DRAFT_READY_REPLY =
     "I've drafted the calendar event below — review it and click Create when ready.";
 
-/** Google returns times in the calendar's own offset, so show that wall-clock time as is. */
+/** Readable IST start time. All-day events have a date with no time. */
 export function formatEventStart(start: string): string {
-    const match = start.match(/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/);
-    if (!match) return start;
+    const isAllDay = /^\d{4}-\d{2}-\d{2}$/.test(start);
+    const date = new Date(start);
+    if (Number.isNaN(date.getTime())) return start;
 
-    const [, date, time] = match;
-    const wallClock = new Date(`${date}T${time ?? "00:00"}:00Z`);
-    const day = wallClock.toLocaleDateString("en-US", {
+    const timeZone = isAllDay ? "UTC" : APP_TIME_ZONE;
+    const day = date.toLocaleDateString("en-US", {
         weekday: "long",
         month: "long",
         day: "numeric",
         year: "numeric",
-        timeZone: "UTC",
+        timeZone,
     });
-    if (!time) return day;
+    if (isAllDay) return day;
 
-    const clock = wallClock.toLocaleTimeString("en-US", {
-        hour: "numeric",
-        minute: "2-digit",
-        timeZone: "UTC",
-    });
-    return `${day} at ${clock}${start.endsWith("Z") ? " UTC" : ""}`;
+    const time = date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone });
+    return `${day} at ${time}`;
 }

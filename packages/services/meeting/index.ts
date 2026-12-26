@@ -9,6 +9,7 @@ import type { PendingEmailDraft, PendingCalendarDraft } from "@repo/database/mod
 import { withUserTenant } from "@repo/corsair";
 
 import { env } from "../env";
+import { APP_TIME_ZONE, currentTimeForPrompt } from "../shared/timezone";
 import IntegrationService from "../integration";
 import { sendGmailEmail } from "../gmail/client";
 import { createCalendarEvent } from "../calendar/client";
@@ -94,12 +95,11 @@ Refuse only clearly unrelated requests (code, homework, general knowledge). Gmai
 When the user attaches files (images, PDFs, or text files), use them as context for email or calendar tasks when relevant.`;
 
 function buildSystemPrompt(options: { calendarConnected: boolean }) {
-    const today = new Date().toISOString();
     const calendarNote = options.calendarConnected
         ? ""
         : "\n\nGoogle Calendar is NOT connected for this user. You can send Gmail messages but cannot create or update calendar events until they connect Calendar in settings.";
 
-    return `${MEETING_SYSTEM_PROMPT}${calendarNote}\n\nToday's date (UTC): ${today}`;
+    return `${MEETING_SYSTEM_PROMPT}${calendarNote}\n\nCurrent date and time: ${currentTimeForPrompt()}. Treat every time as IST unless the user names another timezone.`;
 }
 
 function sessionTitleFromMessage(message: string, attachments: ChatMessageAttachment[] | null) {
@@ -445,7 +445,7 @@ export default class MeetingService {
             location: eventToCreate.location.trim() || undefined,
             start,
             end,
-            timeZone: eventToCreate.timeZone.trim() || "UTC",
+            timeZone: eventToCreate.timeZone.trim() || APP_TIME_ZONE,
             attendeeEmails: eventToCreate.attendeeEmails,
         });
 

@@ -261,7 +261,7 @@ function CalendarEventPreview({
             location: location.trim(),
             start: fromDatetimeLocalValue(startLocal),
             end: fromDatetimeLocalValue(endLocal),
-            timeZone: draft.timeZone || "UTC",
+            timeZone: draft.timeZone || "Asia/Kolkata",
             attendeeEmails: attendeesText
                 .split(/[,;\s]+/)
                 .map((email) => email.trim())

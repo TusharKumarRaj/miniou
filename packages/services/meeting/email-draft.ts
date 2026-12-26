@@ -4,6 +4,8 @@ import { z } from "zod";
 
 import type { PendingEmailDraft } from "@repo/database/models/chat-session";
 
+import { currentTimeForPrompt } from "../shared/timezone";
+
 const EMAIL_ADDRESS_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/;
 
 const EMAIL_INTENT_RE =
@@ -75,7 +77,7 @@ Rules:
 - Use the exact dates, days, and times the user mentioned. If they said "next Sunday", write "next Sunday" — do not substitute "tomorrow" or guess a different date.
 - When details conflict, prefer the most recent user message over older messages.
 - Keep tone professional and concise.
-- Today (UTC): ${new Date().toISOString()}`,
+- Now: ${currentTimeForPrompt()}`,
         messages,
     });
 

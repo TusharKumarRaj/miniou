@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { fetchUpcomingEvents } from "../calendar/client";
 import { dynamicObject } from "../shared/dynamic-schema";
+import { APP_TIME_ZONE, APP_UTC_OFFSET } from "../shared/timezone";
 import { searchGmailRecipients } from "../gmail/client";
 
 import type { PendingCalendarDraft } from "@repo/database/models/chat-session";
@@ -19,9 +20,9 @@ const prepareCalendarEventInputSchema = dynamicObject({
     title: () => z.string().min(1).describe("Event title"),
     description: () => z.string().describe("Event description"),
     location: () => z.string().describe("Location or empty string"),
-    start: () => z.string().describe("Start time ISO 8601 UTC"),
-    end: () => z.string().describe("End time ISO 8601 UTC"),
-    timeZone: () => z.string().describe("IANA timezone"),
+    start: () => z.string().describe(`Start time, ISO 8601 with offset, e.g. ${APP_UTC_OFFSET} for IST`),
+    end: () => z.string().describe(`End time, ISO 8601 with offset, e.g. ${APP_UTC_OFFSET} for IST`),
+    timeZone: () => z.string().describe(`IANA timezone, ${APP_TIME_ZONE} unless the user names another`),
     attendeeEmails: () => z.array(z.string()).describe("Attendee email addresses"),
 });
 
@@ -37,8 +38,8 @@ type PrepareEmailHandler = (draft: { to: string; subject: string; body: string }
 type PrepareCalendarHandler = (draft: PendingCalendarDraft) => Promise<void>;
 
 const listCalendarEventsInputSchema = dynamicObject({
-    timeMin: () => z.iso.datetime({ offset: true }).describe("Range start, ISO 8601 with timezone"),
-    timeMax: () => z.iso.datetime({ offset: true }).describe("Range end, ISO 8601 with timezone"),
+    timeMin: () => z.iso.datetime({ offset: true }).describe(`Range start, ISO 8601 with offset, e.g. ${APP_UTC_OFFSET} for IST`),
+    timeMax: () => z.iso.datetime({ offset: true }).describe(`Range end, ISO 8601 with offset, e.g. ${APP_UTC_OFFSET} for IST`),
 });
 
 export function buildMeetingTools(
@@ -121,7 +122,7 @@ export function buildMeetingTools(
                     location: input.location.trim(),
                     start: input.start.trim(),
                     end: input.end.trim(),
-                    timeZone: input.timeZone.trim() || "UTC",
+                    timeZone: input.timeZone.trim() || APP_TIME_ZONE,
                     attendeeEmails: input.attendeeEmails.map((email) => email.trim()).filter(Boolean),
                 });
 

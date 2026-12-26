@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { WorkspaceShell } from "~/components/workspace/shell";
 import {
@@ -9,6 +9,7 @@ import {
     MiniouLoading,
     MiniouPanel,
 } from "~/components/ui/miniou";
+import { MiniouModal } from "~/components/ui/modal";
 import { useRequireAuth } from "~/hooks/api/auth";
 import {
     useConnectUrl,
@@ -136,6 +137,8 @@ export default function IntegrationsPage() {
     const calendarConnect = useConnectUrl();
     const gmailDisconnect = useDisconnectIntegration();
     const calendarDisconnect = useDisconnectIntegration();
+    const [confirming, setConfirming] = useState<"gmail" | "googlecalendar" | null>(null);
+    const confirmingName = confirming === "gmail" ? "Gmail" : "Google Calendar";
 
     async function connect(plugin: "gmail" | "googlecalendar") {
         const connectUrl = plugin === "gmail" ? gmailConnect : calendarConnect;
@@ -143,10 +146,10 @@ export default function IntegrationsPage() {
         window.location.href = url;
     }
 
-    function disconnect(plugin: "gmail" | "googlecalendar") {
-        const name = plugin === "gmail" ? "Gmail" : "Google Calendar";
-        if (!window.confirm(`Disconnect ${name}? You can connect it again at any time.`)) return;
-        (plugin === "gmail" ? gmailDisconnect : calendarDisconnect).mutate({ plugin });
+    function handleDisconnect() {
+        if (!confirming) return;
+        (confirming === "gmail" ? gmailDisconnect : calendarDisconnect).mutate({ plugin: confirming });
+        setConfirming(null);
     }
 
     if (userLoading || statusLoading) {
@@ -180,7 +183,7 @@ export default function IntegrationsPage() {
                             href="/mail"
                             onConnect={() => connect("gmail")}
                             connectPending={gmailConnect.isPending}
-                            onDisconnect={() => disconnect("gmail")}
+                            onDisconnect={() => setConfirming("gmail")}
                             disconnectPending={gmailDisconnect.isPending}
                             error={gmailDisconnect.error?.message}
                         />
@@ -192,7 +195,7 @@ export default function IntegrationsPage() {
                             href="/calendar"
                             onConnect={() => connect("googlecalendar")}
                             connectPending={calendarConnect.isPending}
-                            onDisconnect={() => disconnect("googlecalendar")}
+                            onDisconnect={() => setConfirming("googlecalendar")}
                             disconnectPending={calendarDisconnect.isPending}
                             error={calendarDisconnect.error?.message}
                         />
@@ -233,6 +236,30 @@ export default function IntegrationsPage() {
                     </MiniouPanel>
                 </section>
             </div>
+
+            <MiniouModal
+                open={confirming !== null}
+                onClose={() => setConfirming(null)}
+                title={`Disconnect ${confirmingName}?`}
+            >
+                <p className="text-sm leading-relaxed text-muted">
+                    This removes miniou&apos;s saved access and its stored copies of your data. Nothing in
+                    your Google account is deleted, and you can connect again at any time.
+                </p>
+                <div className="mt-5 flex justify-end gap-2">
+                    <MiniouButton
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setConfirming(null)}
+                    >
+                        Cancel
+                    </MiniouButton>
+                    <MiniouButton type="button" variant="danger" size="sm" onClick={handleDisconnect}>
+                        Disconnect
+                    </MiniouButton>
+                </div>
+            </MiniouModal>
         </WorkspaceShell>
     );
 }

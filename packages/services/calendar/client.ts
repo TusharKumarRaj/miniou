@@ -1,3 +1,5 @@
+import { APP_TIME_ZONE } from "../shared/timezone";
+
 export type TenantCorsair = ReturnType<typeof import("@repo/corsair").withUserTenant>;
 
 type EventDateTime = {
@@ -169,7 +171,7 @@ export async function createCalendarEvent(
     },
 ) {
     const corsair = asCalendarClient(tenant);
-    const timeZone = input.timeZone ?? "UTC";
+    const timeZone = input.timeZone ?? APP_TIME_ZONE;
     const attendees = (input.attendeeEmails ?? [])
         .map((email) => email.trim())
         .filter(Boolean)
