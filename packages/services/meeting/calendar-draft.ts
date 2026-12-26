@@ -93,3 +93,27 @@ export function sanitizeCalendarAssistantReply(reply: string, hasPendingDraft: b
 
 export const CALENDAR_DRAFT_READY_REPLY =
     "I've drafted the calendar event below — review it and click Create when ready.";
+
+/** Google returns times in the calendar's own offset, so show that wall-clock time as is. */
+export function formatEventStart(start: string): string {
+    const match = start.match(/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/);
+    if (!match) return start;
+
+    const [, date, time] = match;
+    const wallClock = new Date(`${date}T${time ?? "00:00"}:00Z`);
+    const day = wallClock.toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC",
+    });
+    if (!time) return day;
+
+    const clock = wallClock.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: "UTC",
+    });
+    return `${day} at ${clock}${start.endsWith("Z") ? " UTC" : ""}`;
+}

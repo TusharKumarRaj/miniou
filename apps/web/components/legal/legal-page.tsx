@@ -3,14 +3,15 @@ import { MiniouLink, MiniouPageTitle, MiniouPanel } from "~/components/ui/miniou
 
 type LegalPageProps = {
     title: string;
+    lastUpdated?: string;
     children: React.ReactNode;
 };
 
-export function LegalPage({ title, children }: LegalPageProps) {
+export function LegalPage({ title, lastUpdated = "June 13, 2026", children }: LegalPageProps) {
     return (
         <AppShell variant="landing" contentClassName="flex min-h-screen flex-col items-center py-16">
             <MiniouPanel glow className="w-full max-w-2xl p-8 md:p-10">
-                <MiniouPageTitle title={title} subtitle="Last updated: June 13, 2026" />
+                <MiniouPageTitle title={title} subtitle={`Last updated: ${lastUpdated}`} />
                 <div className="mt-8 space-y-6 text-sm leading-relaxed text-muted">{children}</div>
                 <div className="mt-10 flex flex-wrap gap-4 border-t border-border pt-6">
                     <MiniouLink href="/" className="no-underline hover:underline">

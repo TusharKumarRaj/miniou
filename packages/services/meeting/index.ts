@@ -29,6 +29,7 @@ import {
 } from "./email-draft";
 import {
     CALENDAR_DRAFT_READY_REPLY,
+    formatEventStart,
     generateCalendarDraftFromChat,
     sanitizeCalendarAssistantReply,
     shouldAutoDraftCalendar,
@@ -450,7 +451,7 @@ export default class MeetingService {
 
         await this.setPendingCalendar(sessionId, null);
 
-        const reply = `Calendar event "${result.title}" created for ${result.start}.`;
+        const reply = `Calendar event "${result.title}" created for ${formatEventStart(result.start)}.`;
         await this.saveMessage(userId, sessionId, "assistant", reply);
         await this.touchSession(sessionId);
 

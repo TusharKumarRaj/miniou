@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
     return (
-        <LegalPage title="Privacy Policy">
+        <LegalPage title="Privacy Policy" lastUpdated="December 26, 2026">
             <LegalSection title="Overview">
                 <p>
                     miniou (&quot;we&quot;, &quot;us&quot;) operates{" "}
@@ -34,12 +34,14 @@ export default function PrivacyPage() {
                     <li>
                         <strong className="text-foreground">Google integration data:</strong> when you
                         connect Gmail or Google Calendar, we store OAuth tokens needed to access your
-                        mail and calendar on your behalf. We read and send email and manage calendar
-                        events only as directed by you in the app or chat.
+                        mail and calendar on your behalf. We read your messages and contacts found in
+                        them, send email you confirm, and view, create, and delete calendar events. We
+                        also store copies of mail and calendar data the app has loaded.
                     </li>
                     <li>
-                        <strong className="text-foreground">Chat data:</strong> messages you send in
-                        miniou chat and AI responses, stored to provide conversation history.
+                        <strong className="text-foreground">Chat data:</strong> messages and files you
+                        send in miniou chat, drafts, and AI responses, stored to provide conversation
+                        history.
                     </li>
                     <li>
                         <strong className="text-foreground">Usage data:</strong> basic server logs (IP
@@ -56,6 +58,28 @@ export default function PrivacyPage() {
                 </p>
             </LegalSection>
 
+            <LegalSection title="Google user data and Limited Use">
+                <p>
+                    miniou&apos;s use and transfer to any other app of information received from Google
+                    APIs will adhere to the{" "}
+                    <a
+                        href="https://developers.google.com/terms/api-services-user-data-policy"
+                        className="text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground"
+                    >
+                        Google API Services User Data Policy
+                    </a>
+                    , including the Limited Use requirements.
+                </p>
+                <ul className="mt-2 list-disc space-y-2 pl-5">
+                    <li>We use Google user data only to provide the features you see in miniou.</li>
+                    <li>We do not sell it, use it for advertising, or use it to train AI models.</li>
+                    <li>
+                        We do not read it ourselves unless you ask us to, it is needed for security, or
+                        the law requires it.
+                    </li>
+                </ul>
+            </LegalSection>
+
             <LegalSection title="Third-party services">
                 <ul className="list-disc space-y-2 pl-5">
                     <li>
@@ -63,8 +87,11 @@ export default function PrivacyPage() {
                         access via OAuth. Google&apos;s privacy policy applies to data held by Google.
                     </li>
                     <li>
-                        <strong className="text-foreground">OpenAI:</strong> chat messages may be sent to
-                        OpenAI to generate responses when you use AI features.
+                        <strong className="text-foreground">OpenAI:</strong> when you use chat, we send
+                        OpenAI your messages, recent conversation history, and attached files. If your
+                        request needs them, we also send matching contact names and email addresses from
+                        your mail, and details of your calendar events. We do not send the contents of
+                        your inbox.
                     </li>
                 </ul>
             </LegalSection>
@@ -72,7 +99,15 @@ export default function PrivacyPage() {
             <LegalSection title="Data retention and deletion">
                 <p>
                     We retain account and integration data while your account is active. You can
-                    disconnect Gmail and Calendar in Settings. To delete your account or request data
+                    disconnect Gmail and Calendar in Settings, which deletes the saved access tokens and
+                    our stored copies of that mail or calendar data. You can also remove miniou in your{" "}
+                    <a
+                        href="https://myaccount.google.com/permissions"
+                        className="text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground"
+                    >
+                        Google Account permissions
+                    </a>
+                    . Chat history is kept until you ask us to delete it. To delete your account or request data
                     removal, contact us using the information on this site.
                 </p>
             </LegalSection>
