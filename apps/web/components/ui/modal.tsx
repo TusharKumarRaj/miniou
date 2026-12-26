@@ -19,13 +19,13 @@ export function MiniouModal({ open, onClose, title, children, className }: Modal
             <button
                 type="button"
                 aria-label="Close dialog"
-                className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
+                className="absolute inset-0 bg-black/60 backdrop-blur-[2px]"
                 onClick={onClose}
             />
             <MiniouPanel
                 glow
                 className={cn(
-                    "relative z-10 max-h-[min(90vh,640px)] w-full max-w-md overflow-y-auto",
+                    "miniou-modal relative z-10 max-h-[min(90vh,640px)] w-full max-w-md overflow-y-auto",
                     className,
                 )}
             >

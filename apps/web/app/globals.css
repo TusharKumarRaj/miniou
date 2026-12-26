@@ -22,6 +22,7 @@
     --miniou-voyance-gray: #3d3d3d;
     --miniou-panel-bg: rgba(3, 5, 5, 0.03);
     --miniou-panel-glow-bg: rgba(255, 255, 255, 0.85);
+    --miniou-modal-bg: #ffffff;
     --miniou-panel-shadow: 0 24px 80px rgba(0, 0, 0, 0.08);
     --miniou-input-bg: rgba(3, 5, 5, 0.04);
     --miniou-input-focus-border: rgba(3, 5, 5, 0.28);
@@ -66,6 +67,7 @@
     --miniou-voyance-gray: #d7d7d7;
     --miniou-panel-bg: rgba(255, 255, 255, 0.03);
     --miniou-panel-glow-bg: rgba(255, 255, 255, 0.04);
+    --miniou-modal-bg: #121414;
     --miniou-panel-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
     --miniou-input-bg: rgba(255, 255, 255, 0.04);
     --miniou-input-focus-border: rgba(255, 255, 255, 0.28);
@@ -275,6 +277,11 @@ body {
     border: 1px solid var(--color-border);
     background: var(--miniou-panel-glow-bg);
     box-shadow: var(--miniou-panel-shadow);
+}
+
+/* Opaque, so the page never shows through dialog text. */
+.miniou-modal {
+    background: var(--miniou-modal-bg);
 }
 
 .miniou-input {
