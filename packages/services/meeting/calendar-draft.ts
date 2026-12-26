@@ -10,6 +10,13 @@ const EMAIL_INTENT_RE =
 const CALENDAR_INTENT_RE =
     /\b(calendar|google calendar|schedule|reschedule|book|appointment|meeting|call|sync|fix the time|set the time|move the meeting|update the meeting|change the time|event)\b/i;
 
+const CALENDAR_CREATE_RE =
+    /\b(schedule|book|create|add|set\s*up|arrange|plan|organi[sz]e|put|block)\b/i;
+
+/** Questions and changes to existing events belong to the chat agent, not a new-event draft. */
+const CALENDAR_NOT_CREATE_RE =
+    /^\s*(what|when|where|which|who|how|why|do i|did i|am i|is|are|show|list|check|find|tell|any)\b|\b(cancel|delete|remove|reschedule|postpone|move|update|change)\b/i;
+
 const FALSE_CREATED_REPLY_RE =
     /\b(event has been created|meeting has been scheduled|I've scheduled|I scheduled|successfully scheduled|been added to your calendar|created the event|booked the meeting)\b/i;
 
@@ -29,7 +36,8 @@ const calendarDraftSchema = z.object({
 export function shouldAutoDraftCalendar(trimmedMessage: string): boolean {
     if (!trimmedMessage.trim()) return false;
     if (EMAIL_INTENT_RE.test(trimmedMessage)) return false;
-    return CALENDAR_INTENT_RE.test(trimmedMessage);
+    if (CALENDAR_NOT_CREATE_RE.test(trimmedMessage)) return false;
+    return CALENDAR_CREATE_RE.test(trimmedMessage) && CALENDAR_INTENT_RE.test(trimmedMessage);
 }
 
 export async function generateCalendarDraftFromChat(

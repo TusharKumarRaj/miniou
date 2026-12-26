@@ -30,7 +30,7 @@ export default class UserService {
     public async generateUserToken(payload: GenerateUserTokenPayloadType) {
         const { id } = await generateUserTokenPayload.parseAsync(payload);
 
-        const token = JWT.sign({ id }, env.JWT_SECRET);
+        const token = JWT.sign({ id }, env.JWT_SECRET, { expiresIn: "30d" });
 
         return { token };
     }

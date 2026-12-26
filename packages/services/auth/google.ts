@@ -106,12 +106,19 @@ export class GoogleAuthService {
 
         if (!userId) {
             const existingByEmail = await db
-                .select({ id: usersTable.id })
+                .select({ id: usersTable.id, passwordHash: usersTable.passwordHash })
                 .from(usersTable)
                 .where(eq(usersTable.email, profile.email))
                 .limit(1);
 
             if (existingByEmail[0]) {
+                // Password sign-ups never prove they own the email, so linking here would
+                // let whoever registered it first into the Google user's account.
+                if (existingByEmail[0].passwordHash) {
+                    throw new Error(
+                        "An account with this email already exists. Sign in with your password instead.",
+                    );
+                }
                 userId = existingByEmail[0].id;
             } else {
                 const created = await db

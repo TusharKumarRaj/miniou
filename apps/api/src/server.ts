@@ -19,6 +19,12 @@ import { googleLoginCallbackHandler, googleLoginHandler } from "./routes/auth/go
 import { webhookHandler } from "./routes/webhooks/handler";
 
 export const app = express();
+
+// In production nginx is the single proxy in front of us; without this every user shares its IP.
+if (env.NODE_ENV === "prod") {
+    app.set("trust proxy", 1);
+}
+
 const openApiDocument = generateOpenApiDocument(serverRouter, {
     title: "miniou OpenAPI",
     version: "1.0.0",
@@ -36,8 +42,6 @@ app.use(cookieParser());
 
 app.post("/api/webhooks", express.json(), webhookHandler);
 
-app.use(express.json());
-
 const apiRateLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: env.NODE_ENV === "prod" ? 300 : 1000,
@@ -54,6 +58,11 @@ app.use("/api", (req, res, next) => {
     }
     apiRateLimiter(req, res, next);
 });
+
+// Chat messages carry up to 5 base64 attachments of 4 MB each (~27 MB). Everything else keeps
+// the default 100 KB limit. Parsed after the rate limiter so rejected requests stay cheap.
+app.post(["/trpc/meeting.sendMessage", "/api/meetings/sendMessage"], express.json({ limit: "30mb" }));
+app.use(express.json());
 
 app.get("/", (req, res) => {
     return res.json({ message: "miniou is up and running..." });

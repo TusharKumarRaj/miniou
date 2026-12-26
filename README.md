@@ -28,7 +28,7 @@ Monorepo managed with **pnpm** and **Turbo**.
 - Node 18+
 - pnpm 9
 - Docker (for local Postgres)
-- [Google Cloud OAuth client](docs/google-oauth.md) (Gmail + Calendar APIs)
+- Google Cloud OAuth client (Gmail + Calendar APIs)
 - OpenAI API key
 
 ## Setup
@@ -50,7 +50,7 @@ pnpm db:up
 pnpm db:migrate
 
 # 4. Corsair (Gmail + Calendar integrations)
-cd packages/corsair && pnpm setup && cd ../..
+cd packages/corsair && pnpm setup:google && cd ../..
 
 # 5. Run
 pnpm dev
@@ -92,7 +92,3 @@ git add .
 git commit -m "Your message"
 git push origin main
 ```
-
-## Docs
-
-- [Google OAuth setup](docs/google-oauth.md)

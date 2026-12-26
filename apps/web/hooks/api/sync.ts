@@ -6,7 +6,7 @@ import { trpc } from "~/trpc/client";
 
 type SyncChannel = "gmail" | "googlecalendar";
 
-const POLL_MS = 5000;
+const POLL_MS = 15_000;
 
 export function useWebhookSync(channel: SyncChannel) {
     const utils = trpc.useUtils();

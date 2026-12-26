@@ -57,6 +57,7 @@ async function classifyMeetingScope(message: string): Promise<boolean> {
 Return allowed: true when the user wants ANY of:
 - Send, write, draft, compose, reply to, or forward a Gmail email (any subject, body, or recipient)
 - Schedule, reschedule, cancel, move, or update a calendar meeting/event
+- View or ask about their calendar events, schedule, or availability
 - Book a call, appointment, or sync with a time/date
 - Ask for missing email or meeting details
 
