@@ -31,7 +31,6 @@ function LoginForm() {
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
         await signIn.mutateAsync({ email, password });
-        router.push("/settings/integrations");
     }
 
     const errorMessage = signIn.error?.message ?? urlError;

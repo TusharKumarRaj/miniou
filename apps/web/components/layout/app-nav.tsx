@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 import { MiniouButton, MiniouButtonLink } from "~/components/ui/miniou";
 import { ThemeToggle } from "~/components/ui/theme-toggle";
@@ -23,7 +23,6 @@ function LogoMark() {
 
 export function AppNav({ variant = "app" }: { variant?: "landing" | "app" | "minimal" }) {
     const pathname = usePathname();
-    const router = useRouter();
     const { data: user } = useLoggedInUser();
     const signOut = useSignOut();
 
@@ -85,10 +84,7 @@ export function AppNav({ variant = "app" }: { variant?: "landing" | "app" | "min
                                     variant="ghost"
                                     size="sm"
                                     disabled={signOut.isPending}
-                                    onClick={async () => {
-                                        await signOut.mutateAsync({});
-                                        router.push("/login");
-                                    }}
+                                    onClick={() => signOut.mutate({})}
                                 >
                                     {signOut.isPending ? "…" : "Sign out"}
                                 </MiniouButton>

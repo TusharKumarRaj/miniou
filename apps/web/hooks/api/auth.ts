@@ -1,36 +1,32 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { trpc } from "~/trpc/client";
 
+// Switching accounts does a full page load, so nothing cached for one user is shown to the next.
 export function useSignUp() {
-    const utils = trpc.useUtils();
-
     return trpc.auth.createUserWithEmailAndPassword.useMutation({
-        onSuccess: async () => {
-            await utils.auth.getLoggedInUserInfo.invalidate();
-        },
+        onSuccess: () => window.location.assign("/settings/integrations"),
     });
 }
 
 export function useSignIn() {
-    const utils = trpc.useUtils();
-
     return trpc.auth.signInUserWithEmailAndPassword.useMutation({
-        onSuccess: async () => {
-            await utils.auth.getLoggedInUserInfo.invalidate();
-        },
+        onSuccess: () => window.location.assign("/settings/integrations"),
     });
 }
 
 export function useSignOut() {
-    const utils = trpc.useUtils();
+    const queryClient = useQueryClient();
 
     return trpc.auth.signOut.useMutation({
         onSuccess: () => {
-            utils.auth.getLoggedInUserInfo.setData(undefined, null);
+            // The Back button can restore this page from memory, so empty the cache too.
+            queryClient.clear();
+            window.location.replace("/login");
         },
     });
 }

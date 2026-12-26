@@ -30,7 +30,6 @@ export default function SignUpPage() {
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
         await signUp.mutateAsync({ fullName, email, password });
-        router.push("/settings/integrations");
     }
 
     return (
