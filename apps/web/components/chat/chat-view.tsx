@@ -874,6 +874,7 @@ export function ChatView({ sessionId }: { sessionId?: string }) {
         await confirmEmail.mutateAsync({ sessionId, draft: editedDraft });
         setLocalPendingEmail(null);
         prepareEmailDraft.reset();
+        sendMessage.reset();
     }
 
     async function handleCancelEmail() {
@@ -881,6 +882,7 @@ export function ChatView({ sessionId }: { sessionId?: string }) {
         await cancelEmail.mutateAsync({ sessionId });
         setLocalPendingEmail(null);
         prepareEmailDraft.reset();
+        sendMessage.reset();
     }
 
     async function handleConfirmCalendar(editedDraft: CalendarDraft) {
@@ -888,6 +890,7 @@ export function ChatView({ sessionId }: { sessionId?: string }) {
         await confirmCalendar.mutateAsync({ sessionId, draft: editedDraft });
         setLocalPendingCalendar(null);
         prepareCalendarDraft.reset();
+        sendMessage.reset();
     }
 
     async function handleCancelCalendar() {
@@ -895,6 +898,7 @@ export function ChatView({ sessionId }: { sessionId?: string }) {
         await cancelCalendar.mutateAsync({ sessionId });
         setLocalPendingCalendar(null);
         prepareCalendarDraft.reset();
+        sendMessage.reset();
     }
 
     async function handleSubmit(e: React.FormEvent) {
