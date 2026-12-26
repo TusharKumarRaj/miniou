@@ -1,4 +1,4 @@
-import { jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { usersTable } from "./user";
 
@@ -31,6 +31,11 @@ export const chatSessionsTable = pgTable("chat_sessions", {
 
     pendingCalendar: jsonb("pending_calendar").$type<PendingCalendarDraft | null>(),
 
+    /** Set while a confirm request is sending the draft, so a second one can't send it too. */
+    draftClaimedAt: timestamp("draft_claimed_at", { withTimezone: true }),
+
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => [
+    index("chat_sessions_user_id_updated_at_idx").on(table.userId, table.updatedAt.desc()),
+]);

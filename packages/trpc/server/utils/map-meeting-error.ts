@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 
 import { MeetingScopeError } from "@repo/services/meeting/guardrails";
+import { DraftInProgressError } from "@repo/services/meeting/draft-claim";
 import { MeetingRateLimitError } from "@repo/services/meeting/rate-limit";
 import { ChatAttachmentError } from "@repo/services/meeting/attachments";
 
@@ -15,6 +16,10 @@ export function mapMeetingError(err: unknown): never {
 
     if (err instanceof MeetingRateLimitError) {
         throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: err.message });
+    }
+
+    if (err instanceof DraftInProgressError) {
+        throw new TRPCError({ code: "CONFLICT", message: err.message });
     }
 
     if (err instanceof ChatAttachmentError) {

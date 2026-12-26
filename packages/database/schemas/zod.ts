@@ -10,6 +10,7 @@ export const chatSessionPublicSchema = chatSessionSelectSchema.omit({
     userId: true,
     pendingEmail: true,
     pendingCalendar: true,
+    draftClaimedAt: true,
 });
 
 export const chatMessageSelectSchema = createSelectSchema(chatMessagesTable);

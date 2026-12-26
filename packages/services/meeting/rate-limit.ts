@@ -1,6 +1,7 @@
-import { eq } from "@repo/database";
+import { eq, lt, lte, or, sql } from "@repo/database";
 import { db } from "@repo/database";
 import { rateLimitBucketsTable } from "@repo/database/models/rate-limit-bucket";
+import { usersTable } from "@repo/database/models/user";
 
 import { env } from "../env";
 
@@ -32,44 +33,37 @@ export class MeetingRateLimitError extends Error {
     }
 }
 
-export async function assertMeetingRateLimit(userId: string) {
-    const bucketKey = `meeting:sendMessage:${userId}`;
-    const now = Date.now();
-    const windowMs = env.MEETING_RATE_LIMIT_WINDOW_MS;
-    const max = env.MEETING_RATE_LIMIT_MAX;
+async function isExempt(userId: string): Promise<boolean> {
+    if (env.MEETING_RATE_LIMIT_EXEMPT_EMAILS.length === 0) return false;
 
-    const existing = await db
-        .select()
-        .from(rateLimitBucketsTable)
-        .where(eq(rateLimitBucketsTable.bucketKey, bucketKey))
+    const [user] = await db
+        .select({ email: usersTable.email })
+        .from(usersTable)
+        .where(eq(usersTable.id, userId))
         .limit(1);
+    return Boolean(user && env.MEETING_RATE_LIMIT_EXEMPT_EMAILS.includes(user.email.toLowerCase()));
+}
 
-    if (existing.length === 0) {
-        await db.insert(rateLimitBucketsTable).values({
-            bucketKey,
-            count: 1,
-            windowStart: new Date(now),
-        });
-        return;
-    }
+/** Checks and counts in one statement, so messages sent together can't all read the same old count. */
+export async function assertMeetingRateLimit(userId: string) {
+    if (await isExempt(userId)) return;
 
-    const bucket = existing[0]!;
-    const windowStartMs = bucket.windowStart.getTime();
+    const { bucketKey, count, windowStart } = rateLimitBucketsTable;
+    const now = new Date();
+    const windowExpired = lte(windowStart, new Date(now.getTime() - env.MEETING_RATE_LIMIT_WINDOW_MS));
 
-    if (now - windowStartMs >= windowMs) {
-        await db
-            .update(rateLimitBucketsTable)
-            .set({ count: 1, windowStart: new Date(now) })
-            .where(eq(rateLimitBucketsTable.bucketKey, bucketKey));
-        return;
-    }
+    const counted = await db
+        .insert(rateLimitBucketsTable)
+        .values({ bucketKey: `meeting:sendMessage:${userId}`, count: 1, windowStart: now })
+        .onConflictDoUpdate({
+            target: bucketKey,
+            set: {
+                count: sql`case when ${windowExpired} then 1 else ${count} + 1 end`,
+                windowStart: sql`case when ${windowExpired} then excluded.window_start else ${windowStart} end`,
+            },
+            setWhere: or(windowExpired, lt(count, env.MEETING_RATE_LIMIT_MAX)),
+        })
+        .returning({ count });
 
-    if (bucket.count >= max) {
-        throw new MeetingRateLimitError();
-    }
-
-    await db
-        .update(rateLimitBucketsTable)
-        .set({ count: bucket.count + 1 })
-        .where(eq(rateLimitBucketsTable.bucketKey, bucketKey));
+    if (counted.length === 0) throw new MeetingRateLimitError();
 }

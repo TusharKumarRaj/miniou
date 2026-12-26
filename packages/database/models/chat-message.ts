@@ -1,4 +1,4 @@
-import { jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { chatSessionsTable } from "./chat-session";
 import { usersTable } from "./user";
@@ -27,4 +27,6 @@ export const chatMessagesTable = pgTable("chat_messages", {
     attachments: jsonb("attachments").$type<ChatMessageAttachment[] | null>(),
 
     createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+}, (table) => [
+    index("chat_messages_session_id_created_at_idx").on(table.sessionId, table.createdAt.desc()),
+]);

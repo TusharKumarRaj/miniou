@@ -35,6 +35,7 @@ import {
     sanitizeCalendarAssistantReply,
     shouldAutoDraftCalendar,
 } from "./calendar-draft";
+import { discardDraft, sendDraftOnce } from "./draft-claim";
 import { assertMeetingScope } from "./guardrails";
 import { assertMeetingRateLimit } from "./rate-limit";
 import {
@@ -206,10 +207,10 @@ export default class MeetingService {
         return { session };
     }
 
-    private async setPendingEmail(sessionId: string, draft: PendingEmailDraft | null) {
+    private async setPendingEmail(sessionId: string, draft: PendingEmailDraft) {
         await db
             .update(chatSessionsTable)
-            .set({ pendingEmail: draft, pendingCalendar: null, updatedAt: new Date() })
+            .set({ pendingEmail: draft, pendingCalendar: null, draftClaimedAt: null, updatedAt: new Date() })
             .where(eq(chatSessionsTable.id, sessionId));
     }
 
@@ -223,10 +224,10 @@ export default class MeetingService {
         return session?.pendingEmail ?? null;
     }
 
-    private async setPendingCalendar(sessionId: string, draft: PendingCalendarDraft | null) {
+    private async setPendingCalendar(sessionId: string, draft: PendingCalendarDraft) {
         await db
             .update(chatSessionsTable)
-            .set({ pendingCalendar: draft, pendingEmail: null, updatedAt: new Date() })
+            .set({ pendingCalendar: draft, pendingEmail: null, draftClaimedAt: null, updatedAt: new Date() })
             .where(eq(chatSessionsTable.id, sessionId));
     }
 
@@ -308,8 +309,9 @@ export default class MeetingService {
         }
 
         const tenant = withUserTenant(userId);
-        const result = await sendGmailEmail(tenant, { to, subject, body });
-        await this.setPendingEmail(sessionId, null);
+        const result = await sendDraftOnce(sessionId, "email", () =>
+            sendGmailEmail(tenant, { to, subject, body }),
+        );
 
         const reply = `Email sent to ${result.to} with subject "${result.subject}".`;
         await this.saveMessage(userId, sessionId, "assistant", reply);
@@ -321,7 +323,7 @@ export default class MeetingService {
     public async cancelEmailPreview(userId: string, payload: CancelEmailPreviewInputModel) {
         const { sessionId } = await cancelEmailPreviewInputModel.parseAsync(payload);
         await this.getSessionForUser(userId, sessionId);
-        await this.setPendingEmail(sessionId, null);
+        await discardDraft(sessionId);
         return { ok: true as const };
     }
 
@@ -439,17 +441,17 @@ export default class MeetingService {
         }
 
         const tenant = withUserTenant(userId);
-        const result = await createCalendarEvent(tenant, {
-            title,
-            description: eventToCreate.description.trim() || undefined,
-            location: eventToCreate.location.trim() || undefined,
-            start,
-            end,
-            timeZone: eventToCreate.timeZone.trim() || APP_TIME_ZONE,
-            attendeeEmails: eventToCreate.attendeeEmails,
-        });
-
-        await this.setPendingCalendar(sessionId, null);
+        const result = await sendDraftOnce(sessionId, "calendar", () =>
+            createCalendarEvent(tenant, {
+                title,
+                description: eventToCreate.description.trim() || undefined,
+                location: eventToCreate.location.trim() || undefined,
+                start,
+                end,
+                timeZone: eventToCreate.timeZone.trim() || APP_TIME_ZONE,
+                attendeeEmails: eventToCreate.attendeeEmails,
+            }),
+        );
 
         const reply = `Calendar event "${result.title}" created for ${formatEventStart(result.start)}.`;
         await this.saveMessage(userId, sessionId, "assistant", reply);
@@ -461,7 +463,7 @@ export default class MeetingService {
     public async cancelCalendarPreview(userId: string, payload: CancelCalendarPreviewInputModel) {
         const { sessionId } = await cancelCalendarPreviewInputModel.parseAsync(payload);
         await this.getSessionForUser(userId, sessionId);
-        await this.setPendingCalendar(sessionId, null);
+        await discardDraft(sessionId);
         return { ok: true as const };
     }
 

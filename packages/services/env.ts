@@ -15,6 +15,15 @@ const envSchema = z.object({
         .int()
         .min(60_000)
         .default(60 * 60 * 1000),
+    MEETING_RATE_LIMIT_EXEMPT_EMAILS: z
+        .string()
+        .default("")
+        .transform((value) =>
+            value
+                .split(",")
+                .map((email) => email.trim().toLowerCase())
+                .filter(Boolean),
+        ),
 });
 
 function createEnv(env: NodeJS.ProcessEnv) {
