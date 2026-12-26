@@ -4,6 +4,8 @@ import {
     getIntegrationStatusOutputModel,
     getConnectUrlInputModel,
     getConnectUrlOutputModel,
+    disconnectInputModel,
+    disconnectOutputModel,
     getSyncRevisionInputModel,
     getSyncRevisionOutputModel,
 } from "./model";
@@ -42,6 +44,20 @@ export const integrationRouter = router({
         .output(getConnectUrlOutputModel)
         .mutation(async ({ ctx, input }) => {
             return integrationService.getConnectUrl(ctx.user.id, input);
+        }),
+
+    disconnect: authenticatedProcedure
+        .meta({
+            openapi: {
+                method: "POST",
+                path: getPath("/disconnect"),
+                tags: TAGS,
+            },
+        })
+        .input(disconnectInputModel)
+        .output(disconnectOutputModel)
+        .mutation(async ({ ctx, input }) => {
+            return integrationService.disconnect(ctx.user.id, input);
         }),
 
     getSyncRevision: authenticatedProcedure

@@ -10,7 +10,11 @@ import {
     MiniouPanel,
 } from "~/components/ui/miniou";
 import { useRequireAuth } from "~/hooks/api/auth";
-import { useConnectUrl, useIntegrationStatus } from "~/hooks/api/integration";
+import {
+    useConnectUrl,
+    useDisconnectIntegration,
+    useIntegrationStatus,
+} from "~/hooks/api/integration";
 import { cn } from "~/lib/cn";
 
 function IntegrationCard({
@@ -21,6 +25,9 @@ function IntegrationCard({
     href,
     onConnect,
     connectPending,
+    onDisconnect,
+    disconnectPending,
+    error,
 }: {
     icon: ReactNode;
     title: string;
@@ -29,6 +36,9 @@ function IntegrationCard({
     href?: string;
     onConnect?: () => void;
     connectPending?: boolean;
+    onDisconnect: () => void;
+    disconnectPending: boolean;
+    error?: string;
 }) {
     return (
         <MiniouPanel glow={connected} className="flex h-full flex-col p-5">
@@ -63,9 +73,20 @@ function IntegrationCard({
 
             <div className="mt-4 border-t border-border pt-4">
                 {connected && href ? (
-                    <MiniouButtonLink href={href} size="sm" className="inline-flex">
-                        Open {title}
-                    </MiniouButtonLink>
+                    <div className="flex flex-wrap gap-2">
+                        <MiniouButtonLink href={href} size="sm" className="inline-flex">
+                            Open {title}
+                        </MiniouButtonLink>
+                        <MiniouButton
+                            type="button"
+                            variant="danger"
+                            size="sm"
+                            onClick={onDisconnect}
+                            disabled={disconnectPending}
+                        >
+                            {disconnectPending ? "Disconnecting…" : "Disconnect"}
+                        </MiniouButton>
+                    </div>
                 ) : (
                     <MiniouButton
                         type="button"
@@ -77,6 +98,7 @@ function IntegrationCard({
                         {connectPending ? "Connecting…" : "Connect"}
                     </MiniouButton>
                 )}
+                {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
             </div>
         </MiniouPanel>
     );
@@ -112,11 +134,19 @@ export default function IntegrationsPage() {
     const { data: status, isLoading: statusLoading } = useIntegrationStatus();
     const gmailConnect = useConnectUrl();
     const calendarConnect = useConnectUrl();
+    const gmailDisconnect = useDisconnectIntegration();
+    const calendarDisconnect = useDisconnectIntegration();
 
     async function connect(plugin: "gmail" | "googlecalendar") {
         const connectUrl = plugin === "gmail" ? gmailConnect : calendarConnect;
         const { url } = await connectUrl.mutateAsync({ plugin });
         window.location.href = url;
+    }
+
+    function disconnect(plugin: "gmail" | "googlecalendar") {
+        const name = plugin === "gmail" ? "Gmail" : "Google Calendar";
+        if (!window.confirm(`Disconnect ${name}? You can connect it again at any time.`)) return;
+        (plugin === "gmail" ? gmailDisconnect : calendarDisconnect).mutate({ plugin });
     }
 
     if (userLoading || statusLoading) {
@@ -150,6 +180,9 @@ export default function IntegrationsPage() {
                             href="/mail"
                             onConnect={() => connect("gmail")}
                             connectPending={gmailConnect.isPending}
+                            onDisconnect={() => disconnect("gmail")}
+                            disconnectPending={gmailDisconnect.isPending}
+                            error={gmailDisconnect.error?.message}
                         />
                         <IntegrationCard
                             icon={<CalendarIcon />}
@@ -159,6 +192,9 @@ export default function IntegrationsPage() {
                             href="/calendar"
                             onConnect={() => connect("googlecalendar")}
                             connectPending={calendarConnect.isPending}
+                            onDisconnect={() => disconnect("googlecalendar")}
+                            disconnectPending={calendarDisconnect.isPending}
+                            error={calendarDisconnect.error?.message}
                         />
                     </div>
                 </section>

@@ -25,6 +25,16 @@ export const getConnectUrlOutputModel = dynamicObject({
     url: () => z.string(),
 });
 
+export const disconnectInputModel = dynamicObject({
+    plugin: () => corsairPluginModel,
+});
+
+export type DisconnectInputModel = z.infer<typeof disconnectInputModel>;
+
+export const disconnectOutputModel = dynamicObject({
+    success: () => z.literal(true),
+});
+
 export const getSyncRevisionInputModel = z.undefined();
 
 export const getSyncRevisionOutputModel = dynamicObject({
