@@ -1,5 +1,6 @@
 import { withUserTenant } from "@repo/corsair";
 
+import { cached, invalidatingCache } from "../cache";
 import IntegrationService from "../integration";
 
 import {
@@ -34,7 +35,7 @@ export default class CalendarService {
         await this.requireCalendar(userId);
 
         const tenant = withUserTenant(userId);
-        return fetchUpcomingEvents(tenant, input);
+        return cached(userId, "googlecalendar", input, () => fetchUpcomingEvents(tenant, input));
     }
 
     public async getEvent(userId: string, payload: GetEventInputModel) {
@@ -50,7 +51,7 @@ export default class CalendarService {
         await this.requireCalendar(userId);
 
         const tenant = withUserTenant(userId);
-        return createCalendarEvent(tenant, input);
+        return invalidatingCache(userId, "googlecalendar", () => createCalendarEvent(tenant, input));
     }
 
     public async deleteEvent(userId: string, payload: DeleteEventInputModel) {
@@ -58,7 +59,7 @@ export default class CalendarService {
         await this.requireCalendar(userId);
 
         const tenant = withUserTenant(userId);
-        await deleteCalendarEvent(tenant, eventId);
+        await invalidatingCache(userId, "googlecalendar", () => deleteCalendarEvent(tenant, eventId));
         return { success: true as const };
     }
 }

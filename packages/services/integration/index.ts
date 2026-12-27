@@ -9,9 +9,11 @@ import {
 } from "@repo/database/models/corsair";
 import { corsair } from "@repo/corsair";
 
+import { invalidateCache } from "../cache";
 import { env } from "../env";
 
 import { getSyncSignals } from "../sync-signal";
+import { cancelWatch } from "../webhooks/watch-job";
 
 import {
     disconnectInputModel,
@@ -79,6 +81,8 @@ export default class IntegrationService {
     public async disconnect(userId: string, payload: DisconnectInputModel) {
         const { plugin } = await disconnectInputModel.parseAsync(payload);
 
+        await cancelWatch(userId, plugin);
+
         await db.transaction(async (tx) => {
             const accounts = await tx
                 .select({ id: corsairAccounts.id })
@@ -100,6 +104,7 @@ export default class IntegrationService {
                     .where(eq(corsairAccounts.id, id));
             }
         });
+        await invalidateCache(userId, plugin);
 
         return { success: true as const };
     }

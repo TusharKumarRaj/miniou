@@ -6,4 +6,6 @@ export * from "./models/oauth-state";
 export * from "./models/rate-limit-bucket";
 export * from "./models/auth-account";
 export * from "./models/email-verification";
+export * from "./models/job";
+export * from "./models/watch-subscription";
 export * from "./schemas/zod";

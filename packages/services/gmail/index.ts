@@ -1,5 +1,6 @@
 import { withUserTenant } from "@repo/corsair";
 
+import { cached, invalidatingCache } from "../cache";
 import IntegrationService from "../integration";
 
 import {
@@ -35,11 +36,8 @@ export default class GmailService {
         await this.requireGmail(userId);
 
         const tenant = withUserTenant(userId);
-        return fetchLabelMessages(tenant, {
-            labelIds: [label],
-            maxResults,
-            pageToken: pageToken ?? cursor ?? undefined,
-        });
+        const query = { labelIds: [label], maxResults, pageToken: pageToken ?? cursor ?? undefined };
+        return cached(userId, "gmail", query, () => fetchLabelMessages(tenant, query));
     }
 
     public async getMessage(userId: string, payload: GetMessageInputModel) {
@@ -63,6 +61,6 @@ export default class GmailService {
         await this.requireGmail(userId);
 
         const tenant = withUserTenant(userId);
-        return sendGmailEmail(tenant, input);
+        return invalidatingCache(userId, "gmail", () => sendGmailEmail(tenant, input));
     }
 }

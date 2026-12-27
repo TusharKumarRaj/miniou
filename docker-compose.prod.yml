@@ -17,6 +17,15 @@ services:
       timeout: 5s
       retries: 5
 
+  # Cache only: nothing is written to disk, and the API works without it.
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    container_name: miniou-redis
+    command: redis-server --save "" --appendonly no --maxmemory 64mb --maxmemory-policy volatile-lru
+    networks:
+      - miniou
+
   api:
     build:
       context: .
@@ -28,6 +37,7 @@ services:
       NODE_ENV: prod
       PORT: 8000
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgresdb:5432/${POSTGRES_DB:-miniou}
+      REDIS_URL: redis://redis:6379
       BASE_URL: ${BASE_URL:-https://miniou.tusharcodes.tech}
       APP_URL: ${APP_URL:-https://miniou.tusharcodes.tech}
       WEB_URL: ${WEB_URL:-https://miniou.tusharcodes.tech}
@@ -36,6 +46,8 @@ services:
     depends_on:
       postgresdb:
         condition: service_healthy
+      redis:
+        condition: service_started
     networks:
       - miniou
 

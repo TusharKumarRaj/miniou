@@ -8,6 +8,7 @@ import { chatSessionsTable } from "@repo/database/models/chat-session";
 import type { PendingEmailDraft, PendingCalendarDraft } from "@repo/database/models/chat-session";
 import { withUserTenant } from "@repo/corsair";
 
+import { invalidatingCache } from "../cache";
 import { env } from "../env";
 import { APP_TIME_ZONE, currentTimeForPrompt } from "../shared/timezone";
 import IntegrationService from "../integration";
@@ -310,7 +311,7 @@ export default class MeetingService {
 
         const tenant = withUserTenant(userId);
         const result = await sendDraftOnce(sessionId, "email", () =>
-            sendGmailEmail(tenant, { to, subject, body }),
+            invalidatingCache(userId, "gmail", () => sendGmailEmail(tenant, { to, subject, body })),
         );
 
         const reply = `Email sent to ${result.to} with subject "${result.subject}".`;
@@ -442,15 +443,17 @@ export default class MeetingService {
 
         const tenant = withUserTenant(userId);
         const result = await sendDraftOnce(sessionId, "calendar", () =>
-            createCalendarEvent(tenant, {
-                title,
-                description: eventToCreate.description.trim() || undefined,
-                location: eventToCreate.location.trim() || undefined,
-                start,
-                end,
-                timeZone: eventToCreate.timeZone.trim() || APP_TIME_ZONE,
-                attendeeEmails: eventToCreate.attendeeEmails,
-            }),
+            invalidatingCache(userId, "googlecalendar", () =>
+                createCalendarEvent(tenant, {
+                    title,
+                    description: eventToCreate.description.trim() || undefined,
+                    location: eventToCreate.location.trim() || undefined,
+                    start,
+                    end,
+                    timeZone: eventToCreate.timeZone.trim() || APP_TIME_ZONE,
+                    attendeeEmails: eventToCreate.attendeeEmails,
+                }),
+            ),
         );
 
         const reply = `Calendar event "${result.title}" created for ${formatEventStart(result.start)}.`;

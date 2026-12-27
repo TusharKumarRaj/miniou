@@ -4,6 +4,7 @@ import type { Request, Response } from "express";
 
 import { corsair } from "@repo/corsair";
 import { logger } from "@repo/logger";
+import { invalidateCache } from "@repo/services/cache";
 import { bumpSyncSignal } from "@repo/services/sync-signal";
 import WebhookService, { extractGmailPushEmail } from "@repo/services/webhooks";
 
@@ -70,10 +71,16 @@ export async function webhookHandler(req: Request, res: Response) {
             logger.debug(`Webhook handled by ${result.plugin}.${result.action ?? "unknown"}`);
         }
 
-        if (result.plugin === "gmail" || result.plugin === "googlecalendar") {
-            bumpSyncSignal(tenantId, result.plugin);
-        } else if (extractGmailPushEmail(req.body)) {
-            bumpSyncSignal(tenantId, "gmail");
+        const changed =
+            result.plugin === "gmail" || result.plugin === "googlecalendar"
+                ? result.plugin
+                : extractGmailPushEmail(req.body)
+                  ? "gmail"
+                  : null;
+        if (changed) {
+            // Cache first: browsers refetch as soon as they see the signal.
+            await invalidateCache(tenantId, changed);
+            bumpSyncSignal(tenantId, changed);
         }
 
         sendWebhookResponse(res, result);

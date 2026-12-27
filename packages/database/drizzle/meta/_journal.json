@@ -57,6 +57,13 @@
       "when": 1782300000000,
       "tag": "0008_draft_claims_and_chat_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1782400000000,
+      "tag": "0009_jobs_and_watch_subscriptions",
+      "breakpoints": true
     }
   ]
 }

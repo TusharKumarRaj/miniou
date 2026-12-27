@@ -1,12 +1,13 @@
 import { eq } from "@repo/database";
 import { db } from "@repo/database";
 import { usersTable } from "@repo/database/models/user";
-import { logger } from "@repo/logger";
+import { invalidateCache } from "../cache";
 
-import { registerPluginWatch, extractGmailPushEmail } from "./register";
+import { extractGmailPushEmail } from "./register";
 import { verifyWebhookTenant } from "./tenant-token";
+import { enqueueWatch } from "./watch-job";
 
-export { buildWebhookUrl, extractGmailPushEmail, registerPluginWatch } from "./register";
+export { buildWebhookUrl, extractGmailPushEmail } from "./register";
 export { signWebhookTenant, verifyWebhookTenant } from "./tenant-token";
 
 export default class WebhookService {
@@ -34,11 +35,7 @@ export default class WebhookService {
     }
 
     public async registerAfterConnect(userId: string, plugin: "gmail" | "googlecalendar"): Promise<void> {
-        try {
-            await registerPluginWatch(userId, plugin);
-        } catch (err) {
-            const message = err instanceof Error ? err.message : String(err);
-            logger.warn(`Webhook watch registration failed for ${plugin} (${userId}): ${message}`);
-        }
+        await invalidateCache(userId, plugin);
+        await enqueueWatch(userId, plugin);
     }
 }
