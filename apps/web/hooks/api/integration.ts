@@ -3,7 +3,8 @@
 import { trpc } from "~/trpc/client";
 
 export function useIntegrationStatus() {
-    return trpc.integration.getStatus.useQuery();
+    // Access can be lost at any time on Google's side, so check again whenever a page opens.
+    return trpc.integration.getStatus.useQuery(undefined, { staleTime: 0 });
 }
 
 export function useConnectUrl() {

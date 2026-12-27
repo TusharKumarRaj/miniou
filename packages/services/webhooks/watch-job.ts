@@ -24,6 +24,17 @@ export async function enqueueWatch(userId: string, plugin: CorsairPlugin) {
     await enqueueJob({ type: JOB_TYPE[plugin], userId, dedupeKey: watchJobKey(userId, plugin) });
 }
 
+/** Plugins Google no longer lets us use for this user, as found by the last renewal. */
+export async function getPluginsWithLostAccess(userId: string): Promise<CorsairPlugin[]> {
+    const lost = await db
+        .select({ type: jobsTable.type })
+        .from(jobsTable)
+        .where(and(eq(jobsTable.userId, userId), eq(jobsTable.errorCode, "access_lost")));
+    return (["gmail", "googlecalendar"] as const).filter((plugin) =>
+        lost.some((job) => job.type === JOB_TYPE[plugin]),
+    );
+}
+
 /** Google only pushes changes for about a week per registration, so register again before it lapses. */
 async function renewWatch({ userId }: Job, plugin: CorsairPlugin): Promise<Date | void> {
     const watch = await registerPluginWatch(userId, plugin);

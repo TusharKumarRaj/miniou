@@ -24,6 +24,8 @@ export const jobsTable = pgTable(
         lockedUntil: timestamp("locked_until", { withTimezone: true }),
 
         lastError: text("last_error"),
+        /** Why a job gave up, when the app needs to act on it. */
+        errorCode: text("error_code").$type<"access_lost">(),
         /** Set when retries ran out. The row stays so the failure can be inspected. */
         failedAt: timestamp("failed_at", { withTimezone: true }),
         createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

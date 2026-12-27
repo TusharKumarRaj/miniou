@@ -13,9 +13,10 @@ import { invalidateCache } from "../cache";
 import { env } from "../env";
 
 import { getSyncSignals } from "../sync-signal";
-import { cancelWatch } from "../webhooks/watch-job";
+import { cancelWatch, getPluginsWithLostAccess } from "../webhooks/watch-job";
 
 import {
+    type CorsairPlugin,
     disconnectInputModel,
     type DisconnectInputModel,
     getConnectUrlInputModel,
@@ -47,17 +48,20 @@ export default class IntegrationService {
             )
             .where(eq(corsairAccounts.tenantId, userId));
 
+        const lostAccess = await getPluginsWithLostAccess(userId);
         const status = {
             gmail: false,
             googlecalendar: false,
+            needsReconnect: [] as CorsairPlugin[],
         };
 
         for (const account of accounts) {
             const config = account.config as Record<string, unknown>;
             if (!isAccountConnected(config)) continue;
 
-            if (account.name === "gmail") status.gmail = true;
-            if (account.name === "googlecalendar") status.googlecalendar = true;
+            if (account.name !== "gmail" && account.name !== "googlecalendar") continue;
+            if (lostAccess.includes(account.name)) status.needsReconnect.push(account.name);
+            else status[account.name] = true;
         }
 
         return status;

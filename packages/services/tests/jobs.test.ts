@@ -99,6 +99,7 @@ test("calendar watches are renewed on a new channel, then the old one is stopped
     const calendarUser = await createCalendarUser();
     const calls: { path: string; body: Record<string, string> }[] = [];
     const realFetch = globalThis.fetch;
+    const status = () => new IntegrationService().getConnectionStatus(calendarUser);
     let revoked = false;
     globalThis.fetch = async (url, init) => {
         const { pathname, hostname } = new URL(String(url));
@@ -133,15 +134,40 @@ test("calendar watches are renewed on a new channel, then the old one is stopped
         await runJob((await claimJob())!, watchJobHandlers);
         assert.match((await jobs())[0].last_error, /invalid_grant/);
         assert.ok((await jobs())[0].failed_at);
+        assert.deepEqual(await status(), { gmail: false, googlecalendar: false, needsReconnect: ["googlecalendar"] });
 
         revoked = false;
         await enqueueWatch(calendarUser, "googlecalendar");
         assert.equal((await jobs())[0].failed_at, null, "reconnecting revives the job");
+        assert.deepEqual(await status(), { gmail: false, googlecalendar: true, needsReconnect: [] });
 
         await new IntegrationService().disconnect(calendarUser, { plugin: "googlecalendar" });
         assert.equal((await jobs()).length, 0);
         assert.equal(calls.at(-1)!.body.id, second!.body.id, "disconnecting stops the live channel");
         assert.equal((await pool.query("select * from watch_subscriptions")).rowCount, 0);
+    } finally {
+        globalThis.fetch = realFetch;
+    }
+});
+
+test("a missing permission gives up at once, but too many requests is retried", async () => {
+    const calendarUser = await createCalendarUser();
+    const realFetch = globalThis.fetch;
+    let reason = "";
+    globalThis.fetch = async (url) =>
+        String(url).includes("oauth2")
+            ? Response.json({ access_token: "fresh" })
+            : Response.json({ error: { errors: [{ reason }] } }, { status: 403 });
+
+    try {
+        for (const [error, code] of [["rateLimitExceeded", null], ["insufficientPermissions", "access_lost"]] as const) {
+            reason = error;
+            await enqueueWatch(calendarUser, "googlecalendar");
+            await runJob((await claimJob())!, watchJobHandlers);
+            const [job] = await jobs();
+            assert.equal(job.error_code, code);
+            assert.equal(job.failed_at !== null, code !== null, error);
+        }
     } finally {
         globalThis.fetch = realFetch;
     }

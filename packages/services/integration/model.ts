@@ -13,6 +13,7 @@ export const getIntegrationStatusInputModel = z.undefined();
 export const getIntegrationStatusOutputModel = dynamicObject({
     gmail: () => z.boolean(),
     googlecalendar: () => z.boolean(),
+    needsReconnect: () => z.array(corsairPluginModel),
 });
 
 export const getConnectUrlInputModel = dynamicObject({

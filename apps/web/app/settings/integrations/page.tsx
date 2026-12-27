@@ -23,6 +23,7 @@ function IntegrationCard({
     title,
     description,
     connected,
+    needsReconnect,
     href,
     onConnect,
     connectPending,
@@ -34,8 +35,9 @@ function IntegrationCard({
     title: string;
     description: string;
     connected: boolean;
-    href?: string;
-    onConnect?: () => void;
+    needsReconnect: boolean;
+    href: string;
+    onConnect: () => void;
     connectPending?: boolean;
     onDisconnect: () => void;
     disconnectPending: boolean;
@@ -65,19 +67,35 @@ function IntegrationCard({
                                     : "bg-muted-surface text-muted",
                             )}
                         >
-                            {connected ? "Connected" : "Not connected"}
+                            {connected ? "Connected" : needsReconnect ? "Reconnect needed" : "Not connected"}
                         </span>
                     </div>
-                    <p className="mt-2 text-sm leading-relaxed text-muted">{description}</p>
+                    <p className="mt-2 text-sm leading-relaxed text-muted">
+                        {needsReconnect
+                            ? `Google no longer lets miniou use your ${title}. Reconnect and tick every permission Google asks for.`
+                            : description}
+                    </p>
                 </div>
             </div>
 
             <div className="mt-4 border-t border-border pt-4">
-                {connected && href ? (
-                    <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2">
+                    {connected ? (
                         <MiniouButtonLink href={href} size="sm" className="inline-flex">
                             Open {title}
                         </MiniouButtonLink>
+                    ) : (
+                        <MiniouButton
+                            type="button"
+                            size="sm"
+                            className="inline-flex"
+                            onClick={onConnect}
+                            disabled={connectPending}
+                        >
+                            {connectPending ? "Connecting…" : needsReconnect ? "Reconnect" : "Connect"}
+                        </MiniouButton>
+                    )}
+                    {(connected || needsReconnect) && (
                         <MiniouButton
                             type="button"
                             variant="danger"
@@ -87,18 +105,8 @@ function IntegrationCard({
                         >
                             {disconnectPending ? "Disconnecting…" : "Disconnect"}
                         </MiniouButton>
-                    </div>
-                ) : (
-                    <MiniouButton
-                        type="button"
-                        size="sm"
-                        className="inline-flex"
-                        onClick={onConnect}
-                        disabled={connectPending}
-                    >
-                        {connectPending ? "Connecting…" : "Connect"}
-                    </MiniouButton>
-                )}
+                    )}
+                </div>
                 {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
             </div>
         </MiniouPanel>
@@ -180,6 +188,7 @@ export default function IntegrationsPage() {
                             title="Gmail"
                             description="Read and send email from your inbox. Powers AI chat and the mail workspace."
                             connected={status?.gmail ?? false}
+                            needsReconnect={status?.needsReconnect.includes("gmail") ?? false}
                             href="/mail"
                             onConnect={() => connect("gmail")}
                             connectPending={gmailConnect.isPending}
@@ -192,6 +201,7 @@ export default function IntegrationsPage() {
                             title="Google Calendar"
                             description="View events and schedule meetings. Used by chat and the calendar workspace."
                             connected={status?.googlecalendar ?? false}
+                            needsReconnect={status?.needsReconnect.includes("googlecalendar") ?? false}
                             href="/calendar"
                             onConnect={() => connect("googlecalendar")}
                             connectPending={calendarConnect.isPending}

@@ -17,7 +17,14 @@ export type Job = typeof jobsTable.$inferSelect;
 export type JobHandler = (job: Job) => Promise<Date | void>;
 
 /** Thrown by a handler when retrying can't help. */
-export class PermanentJobError extends Error {}
+export class PermanentJobError extends Error {
+    constructor(
+        message: string,
+        readonly code: Job["errorCode"] = null,
+    ) {
+        super(message);
+    }
+}
 
 const inMs = (ms: number) => sql`now() + ${ms} * interval '1 millisecond'`;
 
@@ -41,6 +48,7 @@ export async function enqueueJob(job: { type: string; userId: string; dedupeKey:
                 lockToken: null,
                 lockedUntil: null,
                 lastError: null,
+                errorCode: null,
                 failedAt: null,
             },
         });
@@ -99,6 +107,7 @@ export async function runJob(job: Job, handlers: Record<string, JobHandler>): Pr
             .set({
                 ...release,
                 lastError: message.slice(0, 1000),
+                errorCode: err instanceof PermanentJobError ? err.code : null,
                 ...(giveUp ? { failedAt: sql`now()` } : { runAt: inMs(retryDelayMs(job.attempts)) }),
             })
             .where(stillOurs);

@@ -28,11 +28,15 @@ async function postToGoogle(url: string, action: string, init: { headers?: Heade
     const response = await fetch(url, { method: "POST", signal: AbortSignal.timeout(30_000), ...init });
     if (response.ok) return response;
 
-    const message = `${action} failed (${response.status}): ${await response.text()}`;
-    // 400 and 404 mean the request itself is wrong, or the user revoked access, so retrying won't help.
-    throw response.status === 400 || response.status === 404
-        ? new PermanentJobError(message)
-        : new Error(message);
+    const body = await response.text();
+    const message = `${action} failed (${response.status}): ${body}`;
+    // The user removed access, or left the permission unticked. Only reconnecting helps.
+    if (/invalid_grant|insufficientPermissions/.test(body)) {
+        throw new PermanentJobError(message, "access_lost");
+    }
+    // The request itself is wrong. Other errors, including 403 for too many requests, may pass.
+    if (response.status === 400 || response.status === 404) throw new PermanentJobError(message);
+    throw new Error(message);
 }
 
 /** Access tokens last an hour and renewals run days apart, so always get a fresh one. */
